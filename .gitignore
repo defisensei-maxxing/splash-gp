@@ -1,0 +1,7 @@
+node_modules/
+shots/
+.DS_Store
+.netlify/
+__pycache__/
+map/data/
+map/web/city.json

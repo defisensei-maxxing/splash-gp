@@ -1,0 +1,12 @@
+// whole races: bots of three skill levels against each difficulty, checking every step for faults
+const [,,dir,who]=process.argv;const {Race,LEVEL}=await import(dir+'/src/sim.js');const {track,LAP,FIN,cl,rampY,BUOYS,CANS,RINGS,RAMPS}=await import(dir+'/src/race.js');
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));const B={novice:{lag:.3,dead:.16,turbo:0,tr:0,off:3.5},casual:{lag:.22,dead:.11,turbo:.5,tr:1,off:2},good:{lag:.14,dead:.07,turbo:1,tr:2,off:1}};const o=B[who];
+for(const lv of[0,1,2]){const res=[],T=[];let wp=0,rs=0,ars=0,pop=0,jp=0,nan=0,tele=0,lastAI=0;for(let seed=1;seed<=10;seed++){const g=new Race({level:lv,seed,player:0});const r=g.R[0],I=r.in;let st=0,want=0,q=[],n=0;
+ while((g.done<4)&&g.t<200){I.t=1;const la=8+r.speed*.55,t=track(r.P+la);const x=r.x;let off=Math.sin(g.t*.7+seed)*o.off;if(r.z<30&&((x>90&&x<150)||(x>240&&x<300)))off=-2.2;
+  const e=wrap(Math.atan2(t.z+t.tx*off-r.z,t.x-t.tz*off-r.x)-r.yaw);q.push(Math.abs(e)<o.dead?0:Math.sign(e));if(q.length>o.lag*60)want=q.shift();st+=cl(want-st,-7/60,7/60);if(!r.fin){I.st=r.jump?0:st;I.b=Math.abs(e)>.75&&r.speed>17?1:0;I.tb=r.turbo>.4&&Math.abs(e)<.2&&o.turbo>.4||r.boost>0&&r.turbo>.02&&o.turbo>.9?1:0;}
+  if(r.jump){if(!r.trick&&n<o.tr&&r.jump.t>.25&&r.jump.T-r.jump.t>.85){I.trick='BSL'[n%3];n++;}}else n=0;
+  for(let k=0;k<2;k++){const b=g.R.map(q=>[q.x,q.y,q.z,q.rst]);g.step(1/120);g.R.forEach((q,i)=>{if(!isFinite(q.x+q.y+q.z+q.yaw))nan++;if(q.rst>0||b[i][3]>0)return;if(q.y-b[i][1]>.35)pop++;if(Math.hypot(q.x-b[i][0],q.z-b[i][2])>.7){tele++;if(tele<4)console.log('T',i,b[i].slice(0,3).map(v=>v.toFixed(1)).join(),q.x.toFixed(1),q.z.toFixed(1));}if(q.y-b[i][1]>.35&&pop<5)console.log('P',i,b[i].slice(0,3).map(v=>v.toFixed(2)).join(),q.y.toFixed(2),q.speed.toFixed(1));});}
+  for(const e of g.ev)if(e.type==='lip'&&e.k===0)jp++;g.ev.length=0;}
+ res.push(r.pos);T.push(r.fin);wp+=r.wipes;rs+=r.resets||0;ars+=g.R.slice(1).reduce((a,q)=>a+(q.resets||0),0);lastAI=Math.max(lastAI,...g.R.map(q=>q.fin||999));}
+ console.log(who,LEVEL[lv].n,'places',res.join(''),'avg',(T.reduce((a,b)=>a+b)/T.length).toFixed(1),'dnf',T.filter(x=>!x).length,'jumps',jp,'wipes',wp,'resets me/ai',rs,ars,'pops',pop,'teleports',tele,'nan',nan,'last finisher',lastAI.toFixed(1));}
+if(who=='good')for(const [n,L] of Object.entries({BUOYS,CANS,RINGS}))for(const b of L)for(const R of RAMPS)if(b[0]>Math.min(R.x0,R.x1)-2&&b[0]<Math.max(R.x0,R.x1)+2&&Math.abs(b[1]-R.zs.reduce((a,b)=>a+b)/R.zs.length)<R.w*R.zs.length+.8)console.log('IN RAMP',n,b);

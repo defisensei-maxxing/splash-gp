@@ -1,0 +1,7 @@
+// serves site/ and opens the game in Chrome. GAME_PATH=/christmas/ opens the Christmas race
+import {chromium} from 'playwright-core';import http from 'http';import fs from 'fs';import path from 'path';
+const MT={'.html':'text/html','.js':'text/javascript','.mp3':'audio/mpeg','.woff2':'font/woff2','.jpg':'image/jpeg'};
+export async function open(w,h,q='',ctx={}){const srv=http.createServer((a,r)=>{const f='site'+a.url.split('?')[0].replace(/\/$/,'/index.html');if(!fs.existsSync(f)){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':MT[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);}).listen(0);
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,channel:process.env.CHROME_PATH?undefined:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']});
+ const p=await b.newPage({viewport:{width:w,height:h},...ctx});p.on('console',m=>{const t=m.text();if(!/GPU stall|GL Driver|404/.test(t))console.log('LOG',t.slice(0,900));});p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,900)));
+ const t0=Date.now();await p.goto(`http://localhost:${srv.address().port}${process.env.GAME_PATH||'/'}?${q}`);await p.waitForFunction('window.GAME&&GAME.ready',null,{timeout:180000});console.log('ready in',Date.now()-t0,'ms');return{p,close:async()=>{await b.close();srv.close();}};}
